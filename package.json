@@ -1,0 +1,11 @@
+{
+  "name": "salt-volunteer-analytics",
+  "version": "1.0.0",
+  "description": "Interactive data visualizations for SALT volunteers.",
+  "scripts": {
+    "start": "serve . -p 8000"
+  },
+  "dependencies": {
+    "serve": "^14.2.0"
+  }
+}

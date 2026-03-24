@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SALT Volunteer Analytics</title>
+  <meta name="description" content="Clean and minimalist interactive data visualizations for SALT volunteer capacities." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <header class="page-header">
+      <div class="header-inner">
+        <h1>SALT Volunteer Analytics</h1>
+        <p class="subtitle">Exploring how work obligations and location impact volunteer contributions.</p>
+      </div>
+    </header>
+
+    <div class="tabs-container">
+      <nav class="tab-bar" role="tablist">
+        <button class="tab active" data-tab="bar" role="tab" aria-selected="true" id="tab-bar">
+          Industry Shortfall (Needs vs Haves)
+        </button>
+        <button class="tab" data-tab="scatter" role="tab" aria-selected="false" id="tab-scatter">
+          Dynamic Demographic Targeting
+        </button>
+      </nav>
+    </div>
+
+    <!-- ═══ Panel 1: Bar Chart ═══ -->
+    <section id="panel-bar" class="tab-panel active" role="tabpanel" aria-labelledby="tab-bar">
+      <div class="chart-layout">
+        <aside class="sidebar">
+          <h3>Filters</h3>
+          
+          <div class="filter-group">
+            <label for="bar-priority">Project Priority</label>
+            <select id="bar-priority">
+              <option value="All">All Levels</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="bar-region">Region</label>
+            <select id="bar-region">
+              <option value="All">All Regions</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="bar-education">Education</label>
+            <select id="bar-education">
+              <option value="All">All Education Levels</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="bar-sortBy">Sort By</label>
+            <select id="bar-sortBy">
+              <option value="shortfall">Largest Shortfall</option>
+              <option value="target">Target Need</option>
+              <option value="actual">Actual Haves</option>
+            </select>
+          </div>
+
+          <button id="bar-reset" class="btn btn-outline">Reset Filters</button>
+        </aside>
+
+        <main class="chart-area">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Industry Shortfall Overview</h2>
+              <p class="chart-desc">Comparing our actual volunteer pool against the target need per industry.</p>
+            </div>
+            <span class="badge" id="countBar">—</span>
+          </div>
+          <div class="svg-container">
+            <svg id="barSvg"></svg>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <!-- ═══ Panel 2: Scatter Plot ═══ -->
+    <section id="panel-scatter" class="tab-panel" role="tabpanel" aria-labelledby="tab-scatter">
+      <div class="chart-layout">
+        <aside class="sidebar">
+          <h3>Filters</h3>
+
+          <div class="filter-group">
+            <label for="sc-priority">Project Priority</label>
+            <select id="sc-priority">
+              <option value="All">All Levels</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label for="sc-industry">Industry</label>
+            <select id="sc-industry">
+              <option value="All">All Industries</option>
+            </select>
+          </div>
+
+          <div style="margin-top:20px; padding-top:16px; border-top:1px solid #e2e8f0; margin-bottom: 24px;">
+            <label style="color:var(--text-main); font-weight:700; display:block; margin-bottom:12px;">Group By (Choose 1 or 2):</label>
+            <div id="sc-factors" style="display:flex; flex-direction:column; gap:10px;">
+              <label class="checkbox-label" style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" value="Education" checked> Education</label>
+              <label class="checkbox-label" style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" value="Income_Level"> Economic Status</label>
+              <label class="checkbox-label" style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" value="Region" checked> Region</label>
+              <label class="checkbox-label" style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" value="Marital_Status"> Marital Status</label>
+              <label class="checkbox-label" style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" value="Gender"> Gender</label>
+              <label class="checkbox-label" style="display:flex; align-items:center; gap:8px; cursor:pointer;"><input type="checkbox" value="Has_Children"> Kids Status</label>
+            </div>
+          </div>
+
+          <button id="sc-reset" class="btn btn-outline">Reset Filters</button>
+        </aside>
+
+        <main class="chart-area">
+          <div class="chart-header">
+            <div>
+              <h2 class="chart-title">Overrepresented Demographics (Packed Bubble)</h2>
+              <p class="chart-desc">Compares a cohort's Average SALT Hours against the population norm. Solves population-frequency bias. Bubble size = Overrepresentation %.</p>
+            </div>
+            <span class="badge" id="countScatter">—</span>
+          </div>
+          <div class="svg-container">
+            <svg id="scatterSvg"></svg>
+          </div>
+        </main>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Tooltips -->
+  <div class="tooltip" id="tooltipBar"></div>
+  <div class="tooltip" id="tooltipScatter"></div>
+
+  <!-- Scripts -->
+  <script src="chart-bar.js"></script>
+  <script src="chart-scatter.js"></script>
+  <script>
+    // ─── Shared Utilities ───
+    function uniqueVals(data, key) {
+      return [...new Set(data.map(d => d[key]).filter(v => v != null && v !== ""))].sort(d3.ascending);
+    }
+
+    function fillSelect(select, values, defaultValue = "All") {
+      select.innerHTML = "";
+      ["All", ...values].forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v;
+        opt.textContent = v;
+        select.appendChild(opt);
+      });
+      select.value = defaultValue;
+    }
+
+    const NUMERIC = new Set([
+      "Age","Income","Hrs_Week_Job","Hrs_Week_SALT","Distance_NY",
+      "Family_In_NY","Time_Lived_NY_days","Children","Vacation_Time",
+      "Years_in_SALT"
+    ]);
+
+    function parseRow(d) {
+      const row = { ...d };
+      for (const k of Object.keys(row)) {
+        if (row[k]) row[k] = row[k].trim();
+        if (NUMERIC.has(k)) {
+          const n = +row[k];
+          row[k] = Number.isFinite(n) ? n : null;
+        }
+      }
+      return row;
+    }
+
+    // ─── Tab Logic ───
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => { b.classList.remove("active"); b.setAttribute("aria-selected", "false"); });
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      });
+    });
+
+    // ─── Data Loading ───
+    async function loadData() {
+      const resp = await fetch("salt_volunteers.csv");
+      if (!resp.ok) throw new Error("fetch failed");
+      const text = await resp.text();
+      return d3.csvParse(text, parseRow).filter(d => d.Industry && d.Priority_of_Project);
+    }
+
+    // ─── Init ───
+    loadData().then(data => {
+      console.log("Data loaded:", data.length);
+      BarChart.init(data);
+      ScatterChart.init(data);
+    }).catch(err => console.error("Data load error:", err));
+  </script>
+</body>
+</html>
